@@ -107,6 +107,20 @@ export const SUGGESTED_PROMPTS_BY_PERSONA: Record<PersonaGroup, string[]> = {
     "Compare current strength to sanctioned capacity by class.",
 
     "Can you share the list of teachers along with their work load",
+
+    "number of teachers subject wise",
+
+    "which teachers are due for retirement in the next 3 years",
+
+    "highest cost heads in descending order",
+
+    "number of periods per teacher",
+
+    "maximum staff absentess and late comers",
+
+    "fee due quarter wise",
+
+    "number of permanent or contractual employees",
   
     "Show monthly revenue lost to concessions, scholarships, and write-offs.",
 
