@@ -1474,7 +1474,7 @@ export function useChatbot({
       const response = await fetch(`${API_BASE_URL}/v1/ai/classify-query`, { //fetch(...) ->Browser sends HTTP request to backend
         method: "POST",
         headers: getAIHeaders(),
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           query: message,
           user_id: userId,
           user_roles: userRolesList,
@@ -1857,20 +1857,20 @@ export function useChatbot({
           : activeFlow;
       // Don't show old detection when in multi-step flow
       setDetectedFlow(null);
-    // Disabled: skipping classify in query/faq flow dropped validation_status
-    // (e.g. llm_intent_faq), so repeat FAQ questions took the normal query path
-    // and failed. Always re-classify new query/faq messages instead.
-    // } else if (
-    //   (activeFlowRef.current === "query" ||
-    //     activeFlowRef.current === "faq" ||
-    //     activeFlow === "query" ||
-    //     activeFlow === "faq") &&
-    //   !looksLikeNewRequest
-    // ) {
-    //   targetFlow =
-    //     activeFlowRef.current === "faq" || activeFlow === "faq" ? "faq" : "query";
-    //   setDetectedFlow(targetFlow);
-    //   console.log("[Routing] Skipping classify — already in query/faq flow");
+      // Disabled: skipping classify in query/faq flow dropped validation_status
+      // (e.g. llm_intent_faq), so repeat FAQ questions took the normal query path
+      // and failed. Always re-classify new query/faq messages instead.
+      // } else if (
+      //   (activeFlowRef.current === "query" ||
+      //     activeFlowRef.current === "faq" ||
+      //     activeFlow === "query" ||
+      //     activeFlow === "faq") &&
+      //   !looksLikeNewRequest
+      // ) {
+      //   targetFlow =
+      //     activeFlowRef.current === "faq" || activeFlow === "faq" ? "faq" : "query";
+      //   setDetectedFlow(targetFlow);
+      //   console.log("[Routing] Skipping classify — already in query/faq flow");
     } else if (
       isVoiceTriggeredForThisRequest &&
       looksLikeInformationQuery(userMessage) &&
@@ -1997,14 +1997,16 @@ export function useChatbot({
             "leave approvals",
           ];
           const isAmbiguousApproval =
-            (normalized === "approval" || normalized === "approvals") ||
-            (ambiguousApprovalPhrases.some((phrase) =>
-              normalized.includes(phrase),
-            ) &&
-              !normalized.includes("student") &&
-              !normalized.includes("teacher") &&
-              !normalized.includes("staff") &&
-              !normalized.includes("employee"));
+            !tokens.includes("admission") &&
+            !tokens.includes("admissions") &&
+            ((normalized === "approval" || normalized === "approvals") ||
+              (ambiguousApprovalPhrases.some((phrase) =>
+                normalized.includes(phrase),
+              ) &&
+                !normalized.includes("student") &&
+                !normalized.includes("teacher") &&
+                !normalized.includes("staff") &&
+                !normalized.includes("employee")));
 
           // Allowlist-only: these how-to FAQ variants must not hit leave-approval
           // overrides (other approval routing stays unchanged).
@@ -2088,7 +2090,7 @@ export function useChatbot({
             } as any;
             targetFlow = "health_card" as FlowType;
           } else {
-            classificationResult = await classifyQuery(userMessage);  
+            classificationResult = await classifyQuery(userMessage);
             console.log("✅ Classification complete:", classificationResult);
             targetFlow = classificationResult.flow as FlowType;  // the question now is classified  
           }
@@ -2438,12 +2440,12 @@ export function useChatbot({
         classificationResult?.flow === "unauthorized";
       const denialMessage = backendDenied
         ? classificationResult?.message ||
-          roleDenialMessage(
-            classificationResult?.flow === "unauthorized"
-              ? targetFlow
-              : classificationResult?.flow || targetFlow,
-            userRolesList,
-          )
+        roleDenialMessage(
+          classificationResult?.flow === "unauthorized"
+            ? targetFlow
+            : classificationResult?.flow || targetFlow,
+          userRolesList,
+        )
         : roleDenialMessage(targetFlow, userRolesList);
       if (denialMessage) {
         const spoken =
@@ -2642,7 +2644,7 @@ export function useChatbot({
               hybrid_row_count: data.data?.hybrid_row_count,
               message_template: data.data?.message_template,
               suggested_questions: data.data?.suggested_questions,
-            
+
             },
           ]);
           // Ã¢Â­Â NEW: Check for exit response
@@ -3882,9 +3884,8 @@ export function useChatbot({
           ...prev,
           {
             type: "bot",
-            text: `❌ No attendance data found. Please try ${
-              attendanceType === "text" ? "entering" : "uploading"
-            } the attendance information again.`,
+            text: `❌ No attendance data found. Please try ${attendanceType === "text" ? "entering" : "uploading"
+              } the attendance information again.`,
           },
         ]);
         return;
@@ -3917,11 +3918,9 @@ export function useChatbot({
           const filtered = prev.filter(
             (msg) => !(msg.text && msg.text.includes("Ã¢ÂÂ³ Processing")),
           );
-          const successMessage = `✅ ${
-            attendanceType.charAt(0).toUpperCase() + attendanceType.slice(1)
-          } attendance saved successfully! ${
-            data.data?.message || "Data has been saved to MongoDB."
-          }`;
+          const successMessage = `✅ ${attendanceType.charAt(0).toUpperCase() + attendanceType.slice(1)
+            } attendance saved successfully! ${data.data?.message || "Data has been saved to MongoDB."
+            }`;
           return [
             ...filtered,
             {
@@ -3967,9 +3966,8 @@ export function useChatbot({
       }
     } catch (err) {
       console.error(`Error saving ${attendanceType} attendance:`, err);
-      const errorMessage = `❌ Failed to save ${attendanceType} attendance: ${
-        (err as Error).message
-      }`;
+      const errorMessage = `❌ Failed to save ${attendanceType} attendance: ${(err as Error).message
+        }`;
       setChatHistory((prev) => {
         const filtered = prev.filter(
           (msg) => !(msg.text && msg.text.includes("Ã¢ÂÂ³ Processing")),
@@ -4139,9 +4137,8 @@ export function useChatbot({
                     (item) =>
                       `| ${item.student_name} | ${item.attendance_status} |`,
                   )
-                  .join("\n")}\n\nClass: ${currentClassInfo?.class_} ${
-                  currentClassInfo?.section
-                } on ${currentClassInfo?.date}`,
+                  .join("\n")}\n\nClass: ${currentClassInfo?.class_} ${currentClassInfo?.section
+                  } on ${currentClassInfo?.date}`,
               };
             }
             return msg;
@@ -4308,7 +4305,7 @@ export function useChatbot({
       const columnSavedText = String(result?.data?.column_saved || "");
       const isExpectedSaveResponse =
         columnSavedText.trim().toLowerCase() ===
-          columnTitle.trim().toLowerCase() ||
+        columnTitle.trim().toLowerCase() ||
         answerText.toLowerCase().includes("saved for all students");
 
       if (isExpectedSaveResponse && answerText) {
