@@ -5,13 +5,24 @@ import {
 
 const PERSONA_RULES: Array<{
   persona: PersonaGroup;
-  match: "exact" | "contains";
+  match: "exact" | "contains" | "hm";
   keywords: string[];
 }> = [
   { persona: "student", match: "exact", keywords: ["student"] },
   { persona: "principal", match: "contains", keywords: ["principal"] },
   { persona: "management", match: "contains", keywords: ["management"] },
   { persona: "hr", match: "contains", keywords: ["hr", "human resource"] },
+  {
+    persona: "hm",
+    match: "hm",
+    keywords: [
+      "hm",
+      "head mistress",
+      "headmistress",
+      "head master",
+      "headmaster",
+    ],
+  },
   {
     persona: "admin",
     match: "contains",
@@ -20,11 +31,29 @@ const PERSONA_RULES: Array<{
 ];
 
 function normalizeRoles(roles: string): string[] {
+  // API returns Python str(list), e.g. "['HM', 'Teacher']" — strip brackets + quotes
+  // the same way chatbotApi/utils/persona_resolver.normalize_roles does.
   return roles
     .replace(/[\[\]]/g, "")
     .split(",")
-    .map((r) => r.trim().toLowerCase())
+    .map((r) => r.trim().replace(/^['"]+|['"]+$/g, "").toLowerCase())
     .filter(Boolean);
+}
+
+function roleMatches(
+  role: string,
+  match: "exact" | "contains" | "hm",
+  keywords: string[],
+): boolean {
+  if (match === "exact") return keywords.includes(role);
+  if (match === "hm") {
+    return (
+      role === "hm" ||
+      /\bhm\b/.test(role) ||
+      keywords.some((kw) => kw !== "hm" && role.includes(kw))
+    );
+  }
+  return keywords.some((kw) => role.includes(kw));
 }
 
 /** Mirrors chatbotApi/utils/persona_resolver.py role → persona mapping. */
@@ -33,11 +62,7 @@ export function resolvePersona(roles: string): PersonaGroup {
 
   for (const rule of PERSONA_RULES) {
     for (const role of normalized) {
-      const hit =
-        rule.match === "exact"
-          ? rule.keywords.includes(role)
-          : rule.keywords.some((kw) => role.includes(kw));
-      if (hit) return rule.persona;
+      if (roleMatches(role, rule.match, rule.keywords)) return rule.persona;
     }
   }
 
