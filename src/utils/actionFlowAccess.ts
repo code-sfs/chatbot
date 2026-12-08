@@ -22,6 +22,7 @@ const STAFF_LABELS: Record<string, string> = {
   message_create: "create a message",
   message: "create a message",
   approval_disambiguation: "approve leave",
+  complaint: "file a complaint",
 };
 
 const STUDENT_LABELS: Record<string, string> = {
@@ -40,6 +41,32 @@ const FINANCE_ALLOWED_FLOWS = new Set([
   "library_reserve_book",
   "complaint",
 ]);
+
+/** Mirrors backend STAFF_LEAVE_APPROVER_PERSONAS via role keywords. */
+function isStaffLeaveApproverPersona(roles: string[]): boolean {
+  return roles.some((role) => {
+    if (role.includes("principal")) return true;
+    if (
+      role === "hm" ||
+      /\bhm\b/.test(role) ||
+      role.includes("head mistress") ||
+      role.includes("headmistress") ||
+      role.includes("head master") ||
+      role.includes("headmaster")
+    ) {
+      return true;
+    }
+    if (role === "hr" || /\bhr\b/.test(role) || role.includes("human resource")) {
+      return true;
+    }
+    if (role.includes("finance") || role.includes("account")) return true;
+    if (role.includes("management")) return true;
+    if (role.includes("transport")) return true;
+    if (role.includes("it development") || role === "it") return true;
+    if (role.includes("admin") && !role.includes("class")) return true;
+    return false;
+  });
+}
 
 function isHmRole(roles: string[]): boolean {
   return roles.some(
@@ -85,6 +112,34 @@ function isClassTeacherRole(roles: string[]): boolean {
   return roles.some((role) => role.includes("class teacher"));
 }
 
+export function canApproveStaffLeave(
+  roles: string | string[] | undefined | null,
+): boolean {
+  return isStaffLeaveApproverPersona(normalizeRoles(roles));
+}
+
+export function canApproveStudentLeave(
+  roles: string | string[] | undefined | null,
+): boolean {
+  const cleaned = normalizeRoles(roles);
+  if (isHmRole(cleaned) || isHrRole(cleaned)) return false;
+  return isClassTeacherRole(cleaned);
+}
+
+/** Rewrite ambiguous leave-approval intent like backend resolve_leave_approval_intent_flow. */
+export function resolveLeaveApprovalIntentFlow(
+  flow: string | undefined | null,
+  roles: string | string[] | undefined | null,
+): string | null | undefined {
+  if (flow !== "approval_disambiguation") return flow;
+  const canStaff = canApproveStaffLeave(roles);
+  const canStudent = canApproveStudentLeave(roles);
+  if (canStaff && canStudent) return "approval_disambiguation";
+  if (canStaff) return "leave_approval";
+  if (canStudent) return "student_leave_approval";
+  return "leave_approval";
+}
+
 export const HEALTH_CARD_UNAUTHORIZED_MESSAGE =
   "You are not authorized to update health cards.";
 
@@ -107,9 +162,7 @@ function flowLabel(flow: string): string | null {
     STUDENT_LABELS[flow] ||
     (flow === "library" || flow === "library_reserve_book"
       ? "reserve a book"
-      : flow === "complaint"
-        ? "file a complaint"
-        : null)
+      : null)
   );
 }
 
@@ -155,9 +208,22 @@ export function roleDenialMessage(
       : "You are not authorised to create a requisition request.";
   }
 
-  // HM and HR may approve teacher/staff leave, but not student leave.
-  if (flow === "student_leave_approval" && (isHmRole(cleaned) || isHrRole(cleaned))) {
-    return "You are not authorised to approve student leave.";
+  if (flow === "leave_approval") {
+    return canApproveStaffLeave(cleaned)
+      ? null
+      : "You are not authorised to approve leave.";
+  }
+
+  if (flow === "approval_disambiguation") {
+    return canApproveStaffLeave(cleaned) || canApproveStudentLeave(cleaned)
+      ? null
+      : "You are not authorised to approve leave.";
+  }
+
+  if (flow === "student_leave_approval") {
+    return canApproveStudentLeave(cleaned)
+      ? null
+      : "You are not authorised to approve student leave.";
   }
 
   // Same role text as the backend. Principal, HM, and HR pass only when a

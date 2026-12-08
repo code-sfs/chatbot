@@ -342,6 +342,8 @@ interface ComplaintChatResponse {
   data?: {
     answer?: string;
     tts_text?: string;
+    /** Backend-owned signal to leave the complaint flow. */
+    is_flow_exit?: boolean;
   };
   message?: string;
 }
@@ -385,6 +387,8 @@ interface SubmissionChatResponse {
   data?: {
     answer?: string;
     tts_text?: string;
+    /** Backend-owned signal to leave the submission flow (e.g. no pending work). */
+    is_flow_exit?: boolean;
   };
   message?: string;
 }

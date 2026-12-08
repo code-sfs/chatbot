@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { TabType, FlowType } from "../types";
 import { isExitResponse, generateQueryTTSSummary } from "../utils/chatbotUtils";
-import { roleDenialMessage } from "../../utils/actionFlowAccess";
+import {
+  roleDenialMessage,
+  resolveLeaveApprovalIntentFlow,
+} from "../../utils/actionFlowAccess";
 import {
   mergePttFinalSegment,
   buildPttLiveDisplay,
@@ -83,7 +86,8 @@ const buildLeaveApprovalEntrySpeech = (
 
 const mapResolvedApprovalFlow = (
   resolved: string | undefined,
-): FlowType | null => {
+): FlowType | null | "exit" => {
+  if (resolved === "exit") return "exit";
   if (resolved === "student") return "student_leave_approval";
   if (resolved === "teacher") return "leave_approval";
   return null;
@@ -1615,11 +1619,60 @@ export function useChatbot({
     let disambiguationResolvedFlow: FlowType | null = null;
 
     if (pendingApprovalDisambiguationRef.current) {
+      // Exit must win over "student vs teacher" resolve — otherwise "exit" is
+      // treated as unclear and the question is re-asked.
+      if (isExitCommand) {
+        pendingApprovalDisambiguationRef.current = false;
+        setChatHistory((prev) => [
+          ...prev,
+          {
+            type: "bot",
+            text: "✅ Exited. How can I help you next?",
+          },
+        ]);
+        try {
+          if (isVoiceTriggeredForThisRequest) {
+            void handlePlayTTS(
+              -1,
+              "You've exited. How can I help you next?",
+            );
+          }
+        } catch (ttsErr) {
+          console.error("TTS playback failed:", ttsErr);
+        }
+        handleFlowExit({ newSession: true, skipTTSInterrupt: true });
+        setIsProcessing(false);
+        return;
+      }
+
       try {
         const resolution = await aiAPI.resolveApprovalDisambiguation({
           reply: userMessage,
         });
         const resolvedFlow = mapResolvedApprovalFlow(resolution.resolved);
+        if (resolvedFlow === "exit") {
+          pendingApprovalDisambiguationRef.current = false;
+          setChatHistory((prev) => [
+            ...prev,
+            {
+              type: "bot",
+              text: "✅ Exited. How can I help you next?",
+            },
+          ]);
+          try {
+            if (isVoiceTriggeredForThisRequest) {
+              void handlePlayTTS(
+                -1,
+                "You've exited. How can I help you next?",
+              );
+            }
+          } catch (ttsErr) {
+            console.error("TTS playback failed:", ttsErr);
+          }
+          handleFlowExit({ newSession: true, skipTTSInterrupt: true });
+          setIsProcessing(false);
+          return;
+        }
         if (!resolvedFlow) {
           setChatHistory((prev) => [
             ...prev,
@@ -2430,6 +2483,33 @@ export function useChatbot({
       }
     } else {
       console.log("[Routing] Using current activeFlow:", activeFlow);
+    }
+
+    // Persona-aware leave-approval rewrite: staff-only → staff leave, class teacher →
+    // student leave, both → keep ask. Avoids "student or teacher?" for account/IT/etc.
+    if (!flowToExitOnCommand) {
+      const rewritten = resolveLeaveApprovalIntentFlow(
+        targetFlow,
+        userRolesList,
+      );
+      if (rewritten && rewritten !== targetFlow) {
+        console.log(
+          "[Routing] Leave-approval intent rewrite:",
+          targetFlow,
+          "→",
+          rewritten,
+        );
+        targetFlow = rewritten as FlowType;
+        if (classificationResult) {
+          classificationResult = {
+            ...classificationResult,
+            flow: rewritten,
+          };
+          if (rewritten !== "approval_disambiguation") {
+            delete classificationResult.clarification_question;
+          }
+        }
+      }
     }
 
     // Shared role gate for every route (classify, disambiguation, stay-in-flow).

@@ -78,7 +78,7 @@ export async function runSubmissionChat(params: {
   getErpContext: () => { academic_session: string; branch_token: string };
 }): Promise<{
   success: boolean;
-  data?: { answer?: string; tts_text?: string };
+  data?: { answer?: string; tts_text?: string; is_flow_exit?: boolean };
   error?: string;
 }> {
   const authToken = localStorage.getItem("token");
@@ -170,6 +170,14 @@ export async function handleSubmissionChat(
       if (shouldExitSubmissionOnError(answer)) {
         console.log("⚠️ Homework submission error detected, exiting flow");
         exitFlow();
+      }
+
+      // Backend decides empty-list / terminal exits via is_flow_exit
+      if (result.data.is_flow_exit) {
+        console.log("📭 Backend signaled flow exit — leaving submission flow");
+        setTimeout(exitFlow, 800);
+        setProcessing(false);
+        return;
       }
 
       if (shouldExitSubmissionOnSuccess(answer)) {

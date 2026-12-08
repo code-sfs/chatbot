@@ -95,7 +95,7 @@ export async function runComplaintChat(params: {
   getErpContext: () => { academic_session: string; branch_token: string };
 }): Promise<{
   success: boolean;
-  data?: { answer?: string; tts_text?: string };
+  data?: { answer?: string; tts_text?: string; is_flow_exit?: boolean };
   error?: string;
 }> {
   const authToken = localStorage.getItem("token");
@@ -180,9 +180,13 @@ export async function handleComplaintChat(
         }
       }
 
+      const lowerAnswer = answer.toLowerCase();
       const isExitResponse =
-        answer.toLowerCase().includes("you've exited the complaint") ||
-        (answer.includes("✅") && answer.toLowerCase().includes("exited"));
+        Boolean(result.data.is_flow_exit) ||
+        lowerAnswer.includes("you've exited the complaint") ||
+        lowerAnswer.includes("you've exited") ||
+        (lowerAnswer.includes("exited") &&
+          lowerAnswer.includes("how can i help"));
       if (isExitResponse) {
         (exitFlowForManualExit ?? exitFlow)();
         setProcessing(false);
