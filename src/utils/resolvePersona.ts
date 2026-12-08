@@ -2,6 +2,12 @@ import {
   SUGGESTED_PROMPTS_BY_PERSONA,
   type PersonaGroup,
 } from "../components/chatbotData";
+import {
+  HM_PROMPT_CATALOG,
+  PRINCIPAL_PROMPT_CATALOG,
+  TEACHER_PROMPT_CATALOG,
+  type SuggestedPrompt,
+} from "../components/promptCatalog";
 
 const PERSONA_RULES: Array<{
   persona: PersonaGroup;
@@ -72,4 +78,27 @@ export function resolvePersona(roles: string): PersonaGroup {
 export function getSuggestedPrompts(roles: string): string[] {
   const persona = resolvePersona(roles);
   return SUGGESTED_PROMPTS_BY_PERSONA[persona];
+}
+
+const BROWSE_CATALOGS: Partial<Record<PersonaGroup, SuggestedPrompt[]>> = {
+  principal: PRINCIPAL_PROMPT_CATALOG,
+  teacher: TEACHER_PROMPT_CATALOG,
+  hm: HM_PROMPT_CATALOG,
+};
+
+/** Structured catalog when available; otherwise flat → query/general. */
+export function getSuggestedPromptCatalog(roles: string): SuggestedPrompt[] {
+  const persona = resolvePersona(roles);
+  const catalog = BROWSE_CATALOGS[persona];
+  if (catalog) return catalog;
+
+  return SUGGESTED_PROMPTS_BY_PERSONA[persona].map((text) => ({
+    text,
+    kind: "query" as const,
+    topic: "staff" as const,
+  }));
+}
+
+export function personaHasBrowseCatalog(roles: string): boolean {
+  return resolvePersona(roles) in BROWSE_CATALOGS;
 }

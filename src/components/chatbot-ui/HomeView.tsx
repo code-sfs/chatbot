@@ -2,9 +2,14 @@ import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { FiChevronRight, FiMic, FiMessageCircle } from "react-icons/fi";
 import AiMascot from "./AiMascot";
+import PromptBrowsePanel from "./PromptBrowsePanel";
 import { QUICK_ACTIONS } from "../chatbotData";
 import type { ChatbotScreen } from "../chatbotData";
-import { getSuggestedPrompts } from "../../utils/resolvePersona";
+import {
+  getSuggestedPromptCatalog,
+  getSuggestedPrompts,
+  personaHasBrowseCatalog,
+} from "../../utils/resolvePersona";
 import { formatDisplayName } from "./formatDisplayName";
 
 const HOP_THEN_RUN_MS = 1050;
@@ -27,7 +32,9 @@ export default function HomeView({
   onSelectPrompt,
 }: HomeViewProps) {
   const displayName = formatDisplayName(userName);
+  const useBrowse = personaHasBrowseCatalog(roles);
   const suggestedPrompts = getSuggestedPrompts(roles);
+  const catalog = getSuggestedPromptCatalog(roles);
   const [departing, setDeparting] = useState(false);
   const [showAllPrompts, setShowAllPrompts] = useState(false);
   const leavingRef = useRef(false);
@@ -56,7 +63,9 @@ export default function HomeView({
   };
 
   return (
-    <div className={`chatbot-screen home-view${departing ? " home-view--depart" : ""}`}>
+    <div
+      className={`chatbot-screen home-view${departing ? " home-view--depart" : ""}${useBrowse ? " home-view--browse" : ""}`}
+    >
       <motion.div
         className="home-header"
         initial={{ opacity: 0, y: 10 }}
@@ -67,52 +76,67 @@ export default function HomeView({
           {displayName ? `Hi ${displayName},` : "Hi, I'm SchoolsOS AI"}
         </h1>
         <p className="home-subtitle">
-          Ask any questions you have — your SchoolsOS AI buddy is always ready to
-          help.
+          {useBrowse
+            ? "Browse by Ask / Do, pick a topic, or search — then tap a question."
+            : "Ask any questions you have — your SchoolsOS AI buddy is always ready to help."}
         </p>
       </motion.div>
 
       <div
-        className={`home-mascot-wrap${departing ? " home-mascot-wrap--depart" : ""}`}
+        className={`home-mascot-wrap${departing ? " home-mascot-wrap--depart" : ""}${useBrowse ? " home-mascot-wrap--compact" : ""}`}
       >
-        <AiMascot size={108} animate={!departing} floatDistance={4} />
+        <AiMascot
+          size={useBrowse ? 72 : 108}
+          animate={!departing}
+          floatDistance={useBrowse ? 2 : 4}
+        />
       </div>
 
       <div className="home-prompts-section">
-        <p className="home-section-label">Try asking</p>
-        <div className="suggested-prompts-scroll">
-          {visiblePrompts.map((prompt) => (
-            <button
-              key={prompt}
-              type="button"
-              className="suggested-prompt-chip"
-              onClick={() => handlePromptClick(prompt)}
-              disabled={departing}
-            >
-              <FiMessageCircle
-                className="home-prompt-icon"
-                size={15}
-                aria-hidden
-              />
-              <span className="home-prompt-text">{prompt}</span>
-              <FiChevronRight
-                className="home-prompt-chevron"
-                size={15}
-                aria-hidden
-              />
-            </button>
-          ))}
-          {hiddenPromptCount > 0 ? (
-            <button
-              type="button"
-              className="home-prompts-more"
-              onClick={() => setShowAllPrompts((open) => !open)}
-              disabled={departing}
-            >
-              {showAllPrompts ? "Show less" : `More (${hiddenPromptCount})`}
-            </button>
-          ) : null}
-        </div>
+        {useBrowse ? (
+          <PromptBrowsePanel
+            catalog={catalog}
+            disabled={departing}
+            onSelectPrompt={handlePromptClick}
+          />
+        ) : (
+          <>
+            <p className="home-section-label">Try asking</p>
+            <div className="suggested-prompts-scroll">
+              {visiblePrompts.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  className="suggested-prompt-chip"
+                  onClick={() => handlePromptClick(prompt)}
+                  disabled={departing}
+                >
+                  <FiMessageCircle
+                    className="home-prompt-icon"
+                    size={15}
+                    aria-hidden
+                  />
+                  <span className="home-prompt-text">{prompt}</span>
+                  <FiChevronRight
+                    className="home-prompt-chevron"
+                    size={15}
+                    aria-hidden
+                  />
+                </button>
+              ))}
+              {hiddenPromptCount > 0 ? (
+                <button
+                  type="button"
+                  className="home-prompts-more"
+                  onClick={() => setShowAllPrompts((open) => !open)}
+                  disabled={departing}
+                >
+                  {showAllPrompts ? "Show less" : `More (${hiddenPromptCount})`}
+                </button>
+              ) : null}
+            </div>
+          </>
+        )}
       </div>
 
       <div className="home-bottom-stack">
@@ -135,8 +159,6 @@ export default function HomeView({
             </motion.button>
           ))}
         </div>
-
-        
       </div>
     </div>
   );

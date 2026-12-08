@@ -426,9 +426,211 @@
   cursor: default;
 }
 
+/* Principal browse prototype: Ask / Do / Ask & Do + topics + search */
+.home-view--browse .home-mascot-wrap--compact {
+  padding: 0.55rem 0 0.4rem;
+}
+
+.home-prompts-section .prompt-browse {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  width: min(100%, 640px);
+  margin: 0 auto;
+  padding: 0 0 0.15rem;
+  box-sizing: border-box;
+}
+
+.prompt-browse-search-wrap {
+  position: relative;
+  flex-shrink: 0;
+  padding: 0 1rem 0.45rem;
+}
+
+.prompt-browse-search-icon {
+  position: absolute;
+  left: calc(1rem + 0.7rem);
+  top: 50%;
+  transform: translateY(calc(-50% - 0.15rem));
+  color: rgba(61, 40, 23, 0.45);
+  pointer-events: none;
+}
+
+.prompt-browse-search {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid rgba(245, 130, 31, 0.28);
+  background: rgba(255, 255, 255, 0.78);
+  border-radius: 12px;
+  padding: 0.55rem 0.75rem 0.55rem 2.15rem;
+  font-family: "Poppins", sans-serif;
+  font-size: 0.875rem;
+  color: var(--ai-text-primary, #3d2817);
+  outline: none;
+}
+
+.prompt-browse-search::placeholder {
+  color: rgba(61, 40, 23, 0.45);
+}
+
+.prompt-browse-search:focus {
+  border-color: var(--ai-orange, #f5821f);
+  box-shadow: 0 0 0 3px rgba(245, 130, 31, 0.15);
+}
+
+.prompt-browse-kind-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  flex-shrink: 0;
+  padding: 0 1rem 0.45rem;
+}
+
+.prompt-browse-kind-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  min-height: 2rem;
+  border: 1px solid rgba(245, 130, 31, 0.22);
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  padding: 0.3rem 0.35rem;
+  font-family: "Poppins", sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(61, 40, 23, 0.7);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.prompt-browse-kind-tab.is-active {
+  background: linear-gradient(135deg, #ffab5c 0%, #f5821f 55%, #e8720a 100%);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(245, 130, 31, 0.28);
+}
+
+.prompt-browse-kind-count {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  opacity: 0.85;
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.prompt-browse-kind-tab.is-active .prompt-browse-kind-count {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.prompt-browse-topics {
+  display: flex;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  overflow-x: auto;
+  padding: 0 1rem 0.45rem;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.prompt-browse-topics::-webkit-scrollbar {
+  display: none;
+}
+
+.prompt-browse-topic {
+  flex-shrink: 0;
+  border: 1px solid rgba(245, 130, 31, 0.22);
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  padding: 0.28rem 0.7rem;
+  font-family: "Poppins", sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: rgba(61, 40, 23, 0.72);
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.prompt-browse-topic.is-active {
+  border-color: var(--ai-orange, #f5821f);
+  background: rgba(245, 130, 31, 0.12);
+  color: #c26512;
+  font-weight: 600;
+}
+
+.prompt-browse-list {
+  width: 100%;
+  padding-top: 0;
+}
+
+/* Long principal questions need a single column — 2-col grid clips/overlaps text */
+.home-view--browse .prompt-browse-list.suggested-prompts-scroll {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
+}
+
+.home-view--browse .home-prompts-section .suggested-prompt-chip {
+  align-items: flex-start;
+  height: auto;
+  min-height: 2.75rem;
+  padding: 0.7rem 0.85rem;
+  overflow: hidden;
+  white-space: normal;
+}
+
+.home-view--browse .home-prompt-icon,
+.home-view--browse .home-prompt-chevron {
+  margin-top: 0.2rem;
+}
+
+.home-view--browse .home-prompt-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
+
+.home-view--browse .home-prompts-section .suggested-prompt-chip:hover:not(:disabled) {
+  transform: none;
+  border-color: var(--ai-orange, #f5821f);
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(245, 130, 31, 0.14);
+}
+
+.prompt-browse-group-label {
+  margin: 0.15rem 0 0.05rem;
+  font-family: "Poppins", sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ai-text-muted, rgba(61, 40, 23, 0.55));
+}
+
+.prompt-browse-empty {
+  margin: 0.75rem 0;
+  text-align: center;
+  font-family: "Poppins", sans-serif;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--ai-text-muted, rgba(61, 40, 23, 0.55));
+}
+
 @media (max-width: 700px) {
   .suggested-prompts-scroll {
     grid-template-columns: 1fr;
+  }
+
+  .prompt-browse-kind-tab span:not(.prompt-browse-kind-count) {
+    font-size: 0.6875rem;
   }
 }
 
@@ -1648,6 +1850,9 @@
 .quick-action-card:focus-visible,
 .suggested-prompt-chip:focus-visible,
 .home-prompts-more:focus-visible,
+.prompt-browse-search:focus-visible,
+.prompt-browse-kind-tab:focus-visible,
+.prompt-browse-topic:focus-visible,
 .chat-followup-row:focus-visible,
 .chat-welcome-prompt-btn:focus-visible,
 .chatbot-action-btn:focus-visible {
