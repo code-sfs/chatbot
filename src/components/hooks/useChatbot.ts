@@ -3259,6 +3259,7 @@ export function useChatbot({
             bearer_token: authToken || undefined,
             academic_session,
             branch_token,
+            user_roles: userRolesList,
           });
 
           if (response.status === 200 && response.data) {

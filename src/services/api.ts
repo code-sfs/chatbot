@@ -584,6 +584,8 @@ interface StudentLeaveApprovalRequest {
   bearer_token?: string;
   academic_session?: string;
   branch_token?: string;
+  /** Comma-separated or array; Principal/HM get school-wide student leave list. */
+  user_roles?: string | string[];
 }
 
 interface StudentLeaveApprovalResponse {
@@ -1346,6 +1348,14 @@ export const studentLeaveApprovalAPI = {
       page: String(request.page || 1),
       limit: String(request.limit || 10),
     });
+    if (request.user_roles) {
+      const rolesValue = Array.isArray(request.user_roles)
+        ? request.user_roles.join(",")
+        : String(request.user_roles);
+      if (rolesValue.trim()) {
+        params.set("user_roles", rolesValue);
+      }
+    }
 
     const headers: HeadersInit = {
       "Content-Type": "application/json",
