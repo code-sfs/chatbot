@@ -118,12 +118,26 @@ export function canApproveStaffLeave(
   return isStaffLeaveApproverPersona(normalizeRoles(roles));
 }
 
+function isPrincipalRole(roles: string[]): boolean {
+  return roles.some((role) => role.includes("principal"));
+}
+
 export function canApproveStudentLeave(
   roles: string | string[] | undefined | null,
 ): boolean {
   const cleaned = normalizeRoles(roles);
-  if (isHmRole(cleaned) || isHrRole(cleaned)) return false;
+  if (isHrRole(cleaned)) return false;
+  if (isPrincipalRole(cleaned) || isHmRole(cleaned)) return true;
   return isClassTeacherRole(cleaned);
+}
+
+/** Class teachers: class/section filter. Principal/HM: school-wide pending list. */
+export function studentLeaveUsesClassScope(
+  roles: string | string[] | undefined | null,
+): boolean {
+  const cleaned = normalizeRoles(roles);
+  if (isPrincipalRole(cleaned) || isHmRole(cleaned)) return false;
+  return true;
 }
 
 /** Rewrite ambiguous leave-approval intent like backend resolve_leave_approval_intent_flow. */
@@ -173,6 +187,10 @@ function isFinancePersona(roles: string[]): boolean {
   );
 }
 
+function isTransportPersona(roles: string[]): boolean {
+  return roles.some((role) => role.includes("transport"));
+}
+
 export function roleDenialMessage(
   flow: string | undefined | null,
   roles: string | string[] | undefined | null,
@@ -196,6 +214,14 @@ export function roleDenialMessage(
     if (label) {
       return `You are not authorised to ${label}.`;
     }
+  }
+
+  // Transport: cannot send messages (including to students).
+  if (
+    isTransportPersona(cleaned) &&
+    (flow === "message_create" || flow === "message")
+  ) {
+    return "You are not authorised to create a message.";
   }
 
   if (HEALTH_CARD_FLOWS.has(flow)) {
